@@ -1,0 +1,13 @@
+{
+  ha: ha,
+  result: {
+    count: result.count,
+    entities: result.entities[*].{
+      id: entity_id,
+      name: name,
+      area: area,
+      domain: domain,
+      state: state
+    }
+  }
+}

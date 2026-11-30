@@ -1,0 +1,91 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is absent because casita has never been run there, not because it is known to fail.
+        os: [ubuntu-24.04, macos-15]
+        # 22.16.0 is the exact floor package.json declares, so the claim is tested rather than
+        # assumed. 24 and 26 float to the newest patch: a Node release that breaks casita should
+        # turn this red before a user finds it.
+        node: ['22.16.0', '24', '26']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      # Corepack no longer ships with every Node line tested here, so pnpm comes from npm, at
+      # the version package.json names.
+      - name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Before any build: the suite must not depend on a dist/ left over from an earlier run.
+      - run: pnpm test
+      # The lockfile is not what a user gets. `npm install -g casita` resolves the dependency
+      # ranges afresh, so this installs the packed tarball with npm and runs that copy.
+      - name: Pack, install the tarball as a user would, and run it
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/pack"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+          npm install --global --prefix "$RUNNER_TEMP/prefix" "$RUNNER_TEMP"/pack/casita-*.tgz
+          want="$(node -p "require('./package.json').version")"
+          repo="$PWD"
+          cd "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/prefix/bin:$PATH"
+          got="$(casita --version)"
+          test "$got" = "$want" || { echo "casita --version printed '$got', package.json says '$want'"; exit 1; }
+          CASITA_HOME="$RUNNER_TEMP/home" casita init
+          test -f "$RUNNER_TEMP/home/config.yaml"
+          # `casita skills add` installs exactly one skill, and it is the hand-written one
+          # byte for byte. Run in a throwaway home so no real agent folder is touched.
+          sk="$RUNNER_TEMP/skill-home"
+          HOME="$sk" XDG_CONFIG_HOME="$sk/.config" XDG_DATA_HOME="$sk/.local/share" casita skills add
+          installed="$(find "$sk/.agents/skills" -name SKILL.md | wc -l | tr -d ' ')"
+          test "$installed" = 1 || { echo "casita skills add installed $installed skills, expected 1"; exit 1; }
+          cmp "$sk/.agents/skills/casita/SKILL.md" "$repo/skills/casita/SKILL.md"
+          # Over MCP a host sees the commands by name, and `init` is not one of them.
+          tools="$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | CASITA_HOME="$RUNNER_TEMP/home" casita --mcp)"
+          for t in find state view run; do
+            echo "$tools" | grep -q "\"name\":\"$t\"" || { echo "casita --mcp does not list $t"; exit 1; }
+          done
+          if echo "$tools" | grep -q '"name":"init"'; then echo "casita --mcp offers init"; exit 1; fi
+
+  # One stable name for branch protection to require; the matrix rows can change, this does not.
+  required:
+    name: required
+    if: ${{ always() }}
+    needs: [test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every test row passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = success

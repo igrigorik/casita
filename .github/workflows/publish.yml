@@ -1,0 +1,100 @@
+name: publish
+
+# Releases the version a tag names. Make the tag with `npm version`, which bumps
+# package.json, keeps the skill in step, commits and tags:
+#
+#   npm version patch && git push --follow-tags
+#
+# Every step can be run again: a version already on npm, a Release that already exists and
+# a skill version already on ClawHub are each left as they are.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the GitHub Release
+  id-token: write # npm trusted publishing: npm trusts this workflow, so no npm token is stored
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Node 24 ships an npm new enough for trusted publishing (11.5.1 or later).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+
+      - name: The tag must name the version in package.json
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The same checks every push gets, on the exact tree being released.
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      # npm signs what it publishes from a public repository with where it was built. From a
+      # private one it cannot, so nothing is published: the package is packed and listed only.
+      - name: Publish to npm
+        id: npm
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "false" ]; then
+            npm publish --dry-run
+            echo "::notice::Dry run only: this repository is private, so nothing was published."
+            echo "public=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "public=true" >> "$GITHUB_OUTPUT"
+          if [ "$(npm view "casita@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "::notice::casita@$VERSION is already on npm; left as it is."
+          else
+            npm publish
+          fi
+
+      - name: Create the GitHub Release
+        if: steps.npm.outputs.public == 'true'
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+
+      # ClawHub keeps its own copy of the skill per version. This is the workflow's one stored
+      # secret; without it the step says so and the release is otherwise complete.
+      - name: Publish the skill to ClawHub
+        if: steps.npm.outputs.public == 'true'
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          CLAWHUB_CONFIG_PATH: ${{ runner.temp }}/clawhub.json
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$CLAWHUB_TOKEN" ]; then
+            echo "::notice::CLAWHUB_TOKEN is not set; the skill was not published to ClawHub."
+            exit 0
+          fi
+          node -e 'require("fs").writeFileSync(process.env.CLAWHUB_CONFIG_PATH, JSON.stringify({ registry: "https://clawhub.ai", token: process.env.CLAWHUB_TOKEN }), { mode: 0o600 })'
+          if out="$(npx --yes clawhub@0.27.0 skill publish ./skills/casita --slug casita --name casita \
+            --version "$VERSION" --tags latest --no-input \
+            --changelog "casita $VERSION: https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" 2>&1)"; then
+            echo "$out"
+          elif echo "$out" | grep -q "already exists"; then
+            echo "::notice::The skill at $VERSION is already on ClawHub; left as it is."
+          else
+            echo "$out"
+            exit 1
+          fi

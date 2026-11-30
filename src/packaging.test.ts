@@ -1,0 +1,142 @@
+// What an agent installing casita depends on, pinned.
+//
+// None of this is exercised by running the CLI: it is metadata other tools read. OpenClaw
+// decides from the skill's frontmatter whether the skill is usable and how to install the
+// binary; Hermes reads its own keys from the same file; npm reads package.json. A wrong
+// value here fails quietly on someone else's machine (the skill showed as "Ready" on
+// OpenClaw with no binary installed, because the key it carried was one nothing reads).
+
+import { spawnSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
+import { createCasitaCli } from './cli.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const read = (path: string) => readFileSync(join(root, path), 'utf-8')
+const pkg = JSON.parse(read('package.json'))
+const skillText = read('skills/casita/SKILL.md')
+const frontmatter = parseYaml(skillText.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '') as Record<
+  string,
+  // biome-ignore lint/suspicious/noExplicitAny: free-form metadata read by other tools
+  any
+>
+
+async function serve(argv: string[]): Promise<string> {
+  let out = ''
+  await createCasitaCli().serve(argv, {
+    stdout: (s: string) => {
+      out += s
+    },
+    exit: () => {},
+    env: {},
+  })
+  return out
+}
+
+describe('the skill, as other tools read it', () => {
+  it('uses the Agent Skills keys, plus the two Hermes reads at the top level', () => {
+    const spec = ['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']
+    const hermes = ['prerequisites', 'required_environment_variables']
+    expect(Object.keys(frontmatter).filter((k) => ![...spec, ...hermes].includes(k))).toEqual([])
+    expect(frontmatter.name).toBe('casita') // must equal the directory name
+    expect(frontmatter.description.length).toBeGreaterThan(40)
+    expect(frontmatter.description.length).toBeLessThanOrEqual(1024)
+    expect(frontmatter.compatibility.length).toBeLessThanOrEqual(500)
+  })
+
+  it('tells OpenClaw which binary it needs and how to install it', () => {
+    const oc = frontmatter.metadata.openclaw
+    expect(oc.requires.bins).toEqual(['casita'])
+    expect(oc.primaryEnv).toBe('CASITA_HA_TOKEN')
+    expect(oc.install).toEqual([
+      { id: 'node', kind: 'node', package: pkg.name, bins: ['casita'], label: expect.any(String) },
+    ])
+    expect(Object.keys(pkg.bin)).toEqual(oc.requires.bins)
+  })
+
+  it('tells Hermes the same two things', () => {
+    expect(frontmatter.prerequisites.commands).toEqual(['casita'])
+    expect(frontmatter.required_environment_variables.map((v: { name: string }) => v.name)).toEqual(
+      ['CASITA_HA_TOKEN'],
+    )
+  })
+
+  it('names the token variable the CLI actually reads', () => {
+    expect(read('src/core/config.ts')).toContain("?? 'CASITA_HA_TOKEN'")
+  })
+
+  it('carries the same version as the package and the CLI', async () => {
+    expect(frontmatter.metadata.version).toBe(pkg.version)
+    expect((await serve(['--version'])).trim()).toBe(pkg.version)
+  })
+
+  it('tells the agent how to install and check the CLI', () => {
+    expect(skillText).toMatch(/^## Setup$/m)
+    expect(skillText).toContain(`npm install -g ${pkg.name}`)
+    expect(skillText).toContain('casita doctor')
+  })
+})
+
+describe('the package', () => {
+  it('can be published, and builds before it is packed', () => {
+    expect(pkg.private).toBeUndefined()
+    expect(pkg.scripts.prepack).toBe('tsup')
+    for (const path of ['bin', 'dist', 'skills', 'views']) expect(pkg.files).toContain(path)
+  })
+
+  it('the command is the shim, and the shim says so when the CLI was never built', () => {
+    // No leading "./": npm rewrites that form when it publishes, with a warning that says
+    // the entry "was invalid and removed". It is not removed, but nobody should have to know.
+    expect(pkg.bin.casita).toBe('bin/casita.js')
+    const dir = mkdtempSync(join(tmpdir(), 'casita-shim-'))
+    try {
+      mkdirSync(join(dir, 'bin'))
+      copyFileSync(join(root, 'bin/casita.js'), join(dir, 'bin/casita.js'))
+      writeFileSync(join(dir, 'package.json'), '{"type":"module"}')
+      const run = spawnSync(process.execPath, [join(dir, 'bin/casita.js'), '--version'], {
+        encoding: 'utf-8',
+      })
+      expect(run.status).toBe(1)
+      expect(run.stderr).toMatch(/has not been built/)
+      expect(run.stderr).toContain(`npm install -g ${pkg.name}`)
+      expect(run.stdout).toBe('')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('the other ways the skill gets installed', () => {
+  it('the Claude Code plugin manifest points at the skill', () => {
+    const manifest = JSON.parse(read('.claude-plugin/marketplace.json'))
+    expect(manifest.plugins).toHaveLength(1)
+    for (const skill of manifest.plugins[0].skills) {
+      expect(existsSync(join(root, skill, 'SKILL.md')), skill).toBe(true)
+    }
+  })
+
+  it('`casita skills add` offers one skill: the hand-written one', async () => {
+    // The CLI framework generates a one-paragraph skill per command. Installed next to the
+    // real skill they made thirteen entries in an agent's skill list where one is wanted,
+    // each costing context in every session and none saying anything the real one does not.
+    const listed = await serve(['skills', 'list'])
+    //
+    // This checks the list. That the one installed file is the hand-written skill is
+    // checked in CI, on the packed install and in a throwaway home: installing from a
+    // test would write into the agent folders of whoever runs the suite.
+    const names = [...listed.matchAll(/^\s*[✓✗]\s+(\S+)/gm)].map((m) => m[1])
+    expect(names).toEqual(['casita'])
+  })
+})

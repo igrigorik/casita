@@ -1,0 +1,16 @@
+{
+  "name": "casita",
+  "description": "The missing Home Assistant CLI for AI agents: structured answers, built-in and custom views.",
+  "owner": {
+    "name": "Ilya Grigorik"
+  },
+  "plugins": [
+    {
+      "name": "casita",
+      "description": "Read a Home Assistant home through the casita CLI: search, built-in and custom views, history and statistics over the entities exposed to Assist.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/casita"]
+    }
+  ]
+}
