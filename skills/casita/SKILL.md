@@ -4,7 +4,7 @@ description: "Read a Home Assistant home through the casita CLI: what is on, sen
 license: MIT
 compatibility: Requires the casita CLI on PATH (Node 22.16+) and a Home Assistant long-lived access token.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     emoji: "🏠"
     homepage: https://github.com/igrigorik/casita

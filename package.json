@@ -1,6 +1,6 @@
 {
   "name": "casita",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The missing Home Assistant CLI for AI agents: structured answers, built-in and custom views",
   "keywords": [
     "home-assistant",
