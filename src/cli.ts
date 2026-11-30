@@ -256,7 +256,7 @@ export function createCasitaCli(overrides: RuntimeOverrides = {}, surface: CliSu
       source: z
         .string()
         .optional()
-        .describe('Inline SQL, @<file>, or :<alias>. Omit to list prebaked views.'),
+        .describe('Inline SQL, @<file>, or :<alias>. Omit to list the built-in views.'),
     }),
     options: z.object({
       ...viewOpt,

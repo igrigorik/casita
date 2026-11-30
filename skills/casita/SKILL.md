@@ -227,7 +227,7 @@ attention"), use `view`: a **read-only `SELECT`** over the local house DB. It
 cannot mutate anything (it runs on a read-only connection).
 
 ```sh
-casita view                                   # list prebaked views: alias, doc, default params
+casita view                                   # list built-in views: alias, doc, default params
 casita view :maintenance                      # low battery / offline / pending-update triage
 casita view :maintenance --param bat=30       # override a default param
 casita view :active                           # everything "on"-like right now
@@ -245,7 +245,7 @@ casita view :health                           # devices reporting themselves off
 casita view :muted                            # AUDIT HATCH: what the attention views currently suppress, + why
 ```
 
-### Prebaked views (generic, parameterized)
+### Built-in views (generic, parameterized)
 
 | Alias | Answers | Params |
 |---|---|---|
