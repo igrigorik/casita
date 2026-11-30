@@ -122,9 +122,20 @@ describe('the other ways the skill gets installed', () => {
   it('the Claude Code plugin manifest points at the skill', () => {
     const manifest = JSON.parse(read('.claude-plugin/marketplace.json'))
     expect(manifest.plugins).toHaveLength(1)
-    for (const skill of manifest.plugins[0].skills) {
-      expect(existsSync(join(root, skill, 'SKILL.md')), skill).toBe(true)
+    const [plugin] = manifest.plugins
+    // Skill paths are relative to the plugin's folder, not to the repository.
+    for (const skill of plugin.skills) {
+      expect(existsSync(join(root, plugin.source, skill, 'SKILL.md')), skill).toBe(true)
     }
+  })
+
+  it("the Claude Code plugin's folder holds no package.json", () => {
+    // Claude Code copies the plugin's folder on install and, if it finds a package.json
+    // there, tries to install what it lists. With the repository root as the folder it
+    // copied the whole source tree, declined the pnpm lockfile, and showed every user
+    // "The packages it lists were not installed". The plugin is the skill and nothing else.
+    const [plugin] = JSON.parse(read('.claude-plugin/marketplace.json')).plugins
+    expect(existsSync(join(root, plugin.source, 'package.json'))).toBe(false)
   })
 
   it('`casita skills add` offers one skill: the hand-written one', async () => {
