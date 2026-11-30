@@ -118,6 +118,40 @@ describe('the package', () => {
   })
 })
 
+describe('what the skill says about output', () => {
+  /** Every command the CLI offers, found from its own help so a new one is covered. */
+  async function commands(prefix: string[] = []): Promise<string[][]> {
+    const help = await serve([...prefix, '--help'])
+    const section = help.match(/\nCommands:\n([\s\S]*?)\n\n/)?.[1]
+    if (!section) return [prefix]
+    const names = [...section.matchAll(/^ {2}(\S+)/gm)].map((m) => m[1] as string)
+    return (await Promise.all(names.map((name) => commands([...prefix, name])))).flat()
+  }
+
+  it('names the answers that are not the { ha, result } envelope', async () => {
+    // The skill told an agent that every command returns { ha, result } and takes --view.
+    // `doctor` and `init` do neither, and `doctor --view` is an error: two evaluation runs
+    // ended a health check on "Unknown flag: --view".
+    const all = await commands()
+    expect(all.map((c) => c.join(' '))).toEqual(expect.arrayContaining(['find', 'catalog show']))
+    const without: string[] = []
+    for (const command of all) {
+      const help = await serve([...command, '--help'])
+      if (!help.includes('--view')) without.push(command.join(' '))
+    }
+    expect(without.sort()).toEqual(['doctor', 'init'])
+
+    const said =
+      skillText.match(/\*\*Casita reads via structured JSON[\s\S]*?(?=\n- \*\*)/)?.[0] ?? ''
+    for (const name of without) expect(said, name).toContain(`\`${name}\``)
+
+    // A bare `casita view` lists the views at the top level, not under `result`.
+    const listing = JSON.parse(await serve(['view', '--format', 'json']))
+    expect(Object.keys(listing)).toEqual(['views'])
+    expect(said).toContain('{ views }')
+  })
+})
+
 describe('the other ways the skill gets installed', () => {
   it('the Claude Code plugin manifest points at the skill', () => {
     const manifest = JSON.parse(read('.claude-plugin/marketplace.json'))

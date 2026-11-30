@@ -67,8 +67,10 @@ Running scripts is off until the owner adds an allow prefix to `config.yaml`. Do
   less. It cannot read the state of, or run, anything you have not exposed.
   - `readable? = exposed AND not read-deny`
   - `writable? = exposed AND matches an allow-prefix AND not deny-floor`
-- **Casita reads via structured JSON, not prose.** Every command returns an
-  envelope `{ ha, result }`. Project it with `--view`.
+- **Casita reads via structured JSON, not prose.** A command that reads or acts on
+  the home returns an envelope `{ ha, result }`. Project it with `--view`. Three
+  answers have their own shape: `doctor` (`{ ok, checks }`) and `init` take no
+  `--view`, and a bare `casita view` lists the views as `{ views }`.
 - **Writes are a closed vocabulary.** Only exposed scripts the owner has allowed
   (by convention `script.casita_*`), previewed and audited. Everything else
   returns a structured denial.
@@ -171,7 +173,8 @@ wolf:
   `view :health`) already DROP a row when its live state matches — so by design
   you won't see them and shouldn't hunt for them. The mute can be ALIVE-AWARE
   (`max_silence_h`): a deep-sleep sensor's benign state is muted only while it keeps
-  reporting, so a *dead* one still surfaces — a mute can't hide a death. To see the
+  reporting, so a *dead* one still surfaces. A mute with no `max_silence_h` never
+  lifts, however long the device has been silent. To see the
   full suppressed set on demand, `view :muted` (the audit hatch: what's hidden, why,
   and how long since each reported). Anything that *does* surface in a view may carry
   a `context` note (the `context` column / `context ->> '$.text'`) telling you what's
