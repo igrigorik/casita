@@ -1,5 +1,5 @@
 -- sensors: current numeric readings for a given device_class, highest first.
--- Generic readout lens, e.g. --param class=temperature|battery|humidity|power.
+-- Generic readout view, e.g. --param class=temperature|battery|humidity|power.
 -- @param class=battery
 SELECT entity_id, name, area, state, state_num, unit
 FROM entities

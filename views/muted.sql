@@ -1,4 +1,4 @@
--- muted: the audit hatch -- what the attention lenses are CURRENTLY suppressing via
+-- muted: the audit hatch -- what the attention views are CURRENTLY suppressing via
 -- context.normal_states (state_normal=1), so a hidden signal is always inspectable on
 -- demand. "Noise dies at the data layer, but you can walk the morgue." `silent_h` is how
 -- long since each muted entity last reported: a large value on an ALIVE-AWARE mute

@@ -52,7 +52,7 @@ describe('referencedParams', () => {
   // Regression: an apostrophe in a doc comment (HA's) must not unbalance the
   // string scanner and swallow the real :bat reference further down.
   it("survives an apostrophe in a comment (HA's)", () => {
-    const sql = "-- maintenance: HA's attention lens\nSELECT * WHERE state_num < :bat"
+    const sql = "-- maintenance: HA's attention view\nSELECT * WHERE state_num < :bat"
     expect(referencedParams(sql)).toEqual(['bat'])
   })
 })

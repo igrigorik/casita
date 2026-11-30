@@ -86,7 +86,7 @@ Running scripts is off until the owner adds an allow prefix to `config.yaml`. Do
 | "What needs attention?" / "anything wrong?" | the attention sweep — `casita view :maintenance` + `:health` + `:stale` (see §Attention sweep) |
 | "Is anything drawing power abnormally right now?" | `casita stats --device-class power` (current vs hour-of-day baseline) |
 | "Has our energy use shifted? where?" | `casita stats --platform emporia_vue --trend` (week-over-week + attribution) |
-| A cross-cutting question fixed filters can't express | `casita view "<SELECT …>"` (read-only SQL lens) |
+| A cross-cutting question fixed filters can't express | `casita view "<SELECT …>"` (read-only SQL view) |
 | "Turn off the backyard lights" | `casita actions` → if a matching action exists: `casita run <name> --execute`; else explain it isn't an approved action |
 
 ## Reading the house
@@ -127,13 +127,13 @@ the owner's notice, run a sweep and report ONLY the exceptions (don't echo the
 whole house):
 
 ```sh
-# The three curated exception lenses — pre-muted (normal_states), deduped, context-aware.
+# The three curated exception views — pre-muted (normal_states), deduped, context-aware.
 # Run all three: each catches a class the others can't.
 casita view :maintenance     # low battery / offline / pending updates
 casita view :health          # devices reporting THEMSELVES offline (connectivity sensors)
 casita view :stale           # streaming sensors gone SILENT — a dead/stuck probe inside an
                              #   otherwise-alive device; invisible to :maintenance/:health
-# Plus the "left in an undesirable state" checks no lens covers (not malfunctions):
+# Plus the "left in an undesirable state" checks no view covers (not malfunctions):
 casita find --domain lock --state unlocked   # left unlocked
 casita find --domain cover --state open      # left open (corroborate w/ :active before alarming)
 casita log --since 6                          # notable recent events (scope it; the firehose buries signal)
@@ -167,13 +167,13 @@ wolf:
   `unavailable` when the switch cuts its power; a deep-sleep battery sensor's
   `*_online` reads `off` between wake cycles. These are recorded in `context.yaml`
   with a `normal_states` list ("normal" in the monitoring sense — the opposite of
-  *alert*), and the attention lenses (`view :maintenance`, `view :stale`,
+  *alert*), and the attention views (`view :maintenance`, `view :stale`,
   `view :health`) already DROP a row when its live state matches — so by design
   you won't see them and shouldn't hunt for them. The mute can be ALIVE-AWARE
   (`max_silence_h`): a deep-sleep sensor's benign state is muted only while it keeps
   reporting, so a *dead* one still surfaces — a mute can't hide a death. To see the
   full suppressed set on demand, `view :muted` (the audit hatch: what's hidden, why,
-  and how long since each reported). Anything that *does* surface in a lens may carry
+  and how long since each reported). Anything that *does* surface in a view may carry
   a `context` note (the `context` column / `context ->> '$.text'`) telling you what's
   normal for it — **read it before you raise the alarm.**
   Meta-rule: if you find yourself re-explaining the same benign state to the owner
@@ -219,7 +219,7 @@ casita stats --device-class temperature --trend --days 30   # month-over-month
   Don't pool an aggregate meter (whole-house `vue`) WITH its own sub-circuits —
   that double-counts. Trend the circuits as peers, or the main alone.
 
-## SQL lenses (`view`) — arbitrary questions, read-only
+## SQL views (`view`) — arbitrary questions, read-only
 
 When `find`'s fixed filters can't express the question (joins across
 device_class + state + area, aggregations, time-since, "things needing
@@ -242,7 +242,7 @@ casita view :air                              # pm2.5/pm10/voc/aqi by metric, wo
 casita view :grounds                          # irrigation zones + plant health, active/ailing first
 casita view :fleet                            # vehicle status, awake-gated (asleep cars suppressed)
 casita view :health                           # devices reporting themselves offline (connectivity)
-casita view :muted                            # AUDIT HATCH: what the attention lenses currently suppress, + why
+casita view :muted                            # AUDIT HATCH: what the attention views currently suppress, + why
 ```
 
 ### Prebaked views (generic, parameterized)
@@ -261,7 +261,7 @@ casita view :muted                            # AUDIT HATCH: what the attention 
 | `:grounds` | Irrigation (Rain Bird zones / rain-delay / sensor) + plant health; running/`problem` rows float to top | — |
 | `:fleet` | Vehicle status, awake-gated: an asleep car (unknown/unavailable) contributes no rows instead of phantom alarms | — |
 | `:health` | Devices reporting offline via a connectivity sensor (complements `:maintenance` unavailable); skips declared `normal_states` (alive-aware via `max_silence_h`, so a *dead* deep-sleeper still surfaces); longest-offline first | — |
-| `:muted` | Audit hatch: every entity the attention lenses currently suppress (`state_normal=1`), with the `why` note and silence age. "Walk the morgue" to verify nothing real is hidden | — |
+| `:muted` | Audit hatch: every entity the attention views currently suppress (`state_normal=1`), with the `why` note and silence age. "Walk the morgue" to verify nothing real is hidden | — |
 
 ### Authoring your own
 
@@ -276,7 +276,7 @@ read-denied sensor, and a NULL `state` on such a row is expected. Columns:
 ```
 entity_id, domain, name, aliases(JSON), area, floor, device_class, unit,
 platform, exposed(0/1), state(TEXT), state_num(REAL or NULL),
-state_normal(0/1 — 1 when state ∈ context.normal_states AND (alive-aware) still reporting; lenses skip these),
+state_normal(0/1 — 1 when state ∈ context.normal_states AND (alive-aware) still reporting; the attention views skip these),
 last_changed, last_updated,
 last_reported(TEXT — HA liveness heartbeat: every write even if unchanged; cold = silent/dead),
 attrs(JSON — use json_extract(attrs,'$.key')),
@@ -289,7 +289,7 @@ fresh = alive even if the value is steady. The `context` column is per-entity ed
 annotation (from `~/.casita/context.yaml`, resolved at `catalog refresh`): `text` is an
 advisory note, `normal_states` lists the states that are NORMAL (non-alerting) for that
 entity, and optional `max_silence_h` makes that mute alive-aware. Membership is precomputed
-into the `state_normal` bool, which the `:maintenance` / `:stale` / `:health` lenses
+into the `state_normal` bool, which the `:maintenance` / `:stale` / `:health` views
 already honor. In your own SQL, surface the note or replicate the mute — just filter
 the plain bool, no JSON needed:
 
@@ -298,7 +298,7 @@ the plain bool, no JSON needed:
 casita view "SELECT entity_id, name, state, context ->> '$.text' AS note
   FROM entities WHERE exposed=1 AND context IS NOT NULL"
 
-# Replicate the normal_states mute in a custom lens (drop declared-normal states)
+# Replicate the normal_states mute in a custom view (drop declared-normal states)
 casita view "SELECT entity_id, name, state FROM entities
   WHERE exposed=1 AND state='unavailable' AND NOT state_normal"
 ```

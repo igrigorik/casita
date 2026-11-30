@@ -1,4 +1,4 @@
--- maintenance: HA's "things needing attention" lens; skips states a device declares normal.
+-- maintenance: HA's "things needing attention" view; skips states a device declares normal.
 -- Low battery, genuinely-offline devices, and pending updates -- one row each
 -- with a typed `issue` so the agent can triage. Pattern: CASE + multi-OR filter.
 --
@@ -11,7 +11,7 @@
 -- context: per-entity annotation (context.yaml -> entities.context). normal_states
 -- lists states that are NORMAL (non-alerting) for that entity (a smart bulb on a
 -- switched circuit: 'unavailable' = switch off, not a fault). Membership is
--- precomputed into the state_normal bool at write time, so this lens just filters
+-- precomputed into the state_normal bool at write time, so this view just filters
 -- `NOT state_normal` -- no json_each here. `text` rides along on whatever DOES
 -- surface, to ground the agent.
 -- @param bat=20
@@ -30,14 +30,14 @@ SELECT
 FROM entities
 WHERE exposed = 1
   -- A state the entity declares NORMAL is not an issue (state_normal precomputed
-  -- from context.normal_states; see isNormalState). Same bool the :stale/:health lenses use.
+  -- from context.normal_states; see isNormalState). Same bool the :stale/:health views use.
   AND NOT state_normal
   AND (
-       -- low_battery EXCLUDES consumables the :consumables lens owns (some integrations
+       -- low_battery EXCLUDES consumables the :consumables view owns (some integrations
        -- mis-tag water tanks / filters / wicks as device_class=battery; 0% = REFILL, not
        -- a dead battery). filter_remaining/humidifier_remaining/toner carry no
        -- device_class, so they never reach this branch. tesla_fleet is excluded too: a
-       -- car's state-of-charge is not a maintenance battery (the :fleet lens owns it).
+       -- car's state-of-charge is not a maintenance battery (the :fleet view owns it).
        (device_class = 'battery' AND state_num < :bat
           AND platform IS NOT 'tesla_fleet'
           AND entity_id NOT LIKE '%water_level%'

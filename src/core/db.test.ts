@@ -289,7 +289,7 @@ describe('ftsRank (direct)', () => {
 })
 
 describe('runView + assertReadOnlySelect', () => {
-  it('maintenance lens returns typed issues over fresh state', () => {
+  it('maintenance view returns typed issues over fresh state', () => {
     const d = db()
     const sql = `SELECT entity_id,
       CASE WHEN device_class='battery' AND state_num < :bat THEN 'low_battery'

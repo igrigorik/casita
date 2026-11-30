@@ -1,20 +1,20 @@
 -- stale: a device that SHOULD be streaming has gone SILENT (dead sensor / wedged integration).
 -- Keyed on last_reported -- HA's liveness heartbeat, bumped on EVERY write even when the
 -- value is unchanged -- NOT last_changed. A steady temperature that still reports every
--- minute is healthy, not stale; only silence means trouble. (Pre-last_reported, this lens
+-- minute is healthy, not stale; only silence means trouble. (Pre-last_reported, this view
 -- keyed on last_changed and drowned in stable-but-alive + event-driven entities.)
 --
 -- Scoped to CONTINUOUSLY-STREAMING device_classes, where silence IMPLIES malfunction.
 -- device_class is necessary but NOT sufficient: it says WHAT a sensor is, not how often
 -- it reports. So this list is deliberately tight -- only classes that stream on a fast
 -- clock (live power / environment / air quality). DELIBERATELY EXCLUDED, because they go
--- quiet for benign reasons and flooded this lens in testing:
+-- quiet for benign reasons and flooded this view in testing:
 --   * battery            -- reports every few hours--days; silence is normal
 --   * energy             -- cumulative totals (_last_month/_yesterday/_ytd) update slowly
 --   * connectivity       -- CHANGE-driven (a stably-online sensor never re-reports)
 --   * pressure/moisture  -- slow / change-driven on common hardware
 -- tesla_fleet is excluded too: a sleeping car stops reporting (not dead -- the :fleet
--- lens owns vehicles). Event-driven domains (scripts/scenes/helpers) never reach here.
+-- view owns vehicles). Event-driven domains (scripts/scenes/helpers) never reach here.
 --
 -- state_normal still mutes here, ALIVE-AWARE: a deep-sleep sensor (context max_silence_h)
 -- stays muted while waking on cadence; a dead one (silent past its window) flips

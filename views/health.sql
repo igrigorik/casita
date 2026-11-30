@@ -6,7 +6,7 @@
 -- the entity's own state still reports a stale value -- so this is a distinct,
 -- earlier signal. Tesla charge-cable + car-status carry device_class=connectivity
 -- but mean plug-state / sleep-state, not device health, so they're excluded (the
--- fleet lens owns the cars). Longest-offline first.
+-- fleet view owns the cars). Longest-offline first.
 --
 -- Like :maintenance/:stale, this skips states a device declares NORMAL via
 -- state_normal (context.normal_states): a deep-sleep battery sensor whose *_online

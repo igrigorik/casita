@@ -129,7 +129,7 @@ live('live HA integration (read-only, native transports)', () => {
     await expect(runState(rt, 'person.casita_unexposed_probe')).rejects.toBeInstanceOf(CasitaError)
   })
 
-  it('view :maintenance runs the SQL lens read-only against live HA', async () => {
+  it('view :maintenance runs the SQL view read-only against live HA', async () => {
     const env = (await runViewCmd(rt, { source: ':maintenance', params: { bat: '20' } })) as {
       result: { view: string; count: number; rows: { issue: string }[] }
       ha: { state_age_s: number }
@@ -139,7 +139,7 @@ live('live HA integration (read-only, native transports)', () => {
     for (const r of env.result.rows) {
       expect(['low_battery', 'offline', 'update_available']).toContain(r.issue)
     }
-    expect(env.ha.state_age_s).toBeLessThan(60) // state was (re)pulled for the lens
+    expect(env.ha.state_age_s).toBeLessThan(60) // state was (re)pulled for the view
   })
 
   it('view rejects a mutating statement even against live HA (read-only conn)', async () => {

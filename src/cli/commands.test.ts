@@ -360,7 +360,7 @@ describe('doctor scope check', () => {
   })
 })
 
-describe('runViewCmd (read-only SQL lens)', () => {
+describe('runViewCmd (read-only SQL view)', () => {
   let home: string
   beforeEach(() => {
     home = mkdtempSync(join(tmpdir(), 'casita-view-'))
@@ -389,7 +389,7 @@ describe('runViewCmd (read-only SQL lens)', () => {
     )
   }
 
-  it('runs a prebaked :sensors lens with a param', async () => {
+  it('runs a prebaked :sensors view with a param', async () => {
     const rt = fileRuntime()
     try {
       const env = (await runViewCmd(rt, { source: ':sensors', params: { class: 'battery' } })) as {

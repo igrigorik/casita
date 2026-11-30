@@ -4,11 +4,11 @@
 //                   it informs judgment but mutes nothing on its own.
 //   normal_states — deterministic. States that are NORMAL (non-alerting) for THIS
 //                   entity, in the monitoring sense (normal = the opposite of alert).
-//                   The attention lenses (maintenance/stale/health) treat the row as a
+//                   The attention views (maintenance/stale/health) treat the row as a
 //                   non-issue when the entity's current state ∈ the list. E.g. a smart
 //                   bulb on a switched circuit: normal_states:[unavailable] → "switch
 //                   off is not a fault". Membership is precomputed at write time into
-//                   the state_normal column (see isNormalState) so the lenses read a
+//                   the state_normal column (see isNormalState) so the views read a
 //                   plain bool, never json_each at query time.
 //   max_silence_h — optional cadence guard that makes the normal_states mute
 //                   ALIVE-AWARE. Without it the mute is BLIND (a benign state hides
@@ -127,7 +127,7 @@ export function compileContextRules(
 /**
  * Is the entity's CURRENT state one it declares NORMAL (non-alerting)? Pure
  * membership, computed at WRITE time (buildDb's writeEntities + the fast-clock
- * refreshStates) into the `state_normal` column, so the attention lenses filter on
+ * refreshStates) into the `state_normal` column, so the attention views filter on
  * a plain bool (`AND NOT state_normal`) instead of `json_each` at query time. This
  * is the one place the membership logic lives -- both writers call it, so it can't
  * drift the way a per-view predicate did.

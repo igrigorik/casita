@@ -6,12 +6,12 @@
 -- REFILL, a low *filter* means REPLACE, and a low *AA* means SWAP. Bucketing on
 -- the (lying) device_class would surface "the bedroom battery is at 0%";
 -- bucketing on entity_id pattern surfaces the truth. Fixing it here rather than
--- in HA is correct: there is no HA device_class for "consumable", so this lens is
+-- in HA is correct: there is no HA device_class for "consumable", so this view is
 -- the rightful owner of the concept (the battery tag also can't be cleared to
 -- none via a registry override -- verified).
 --
 -- Tesla SOC + charge-limit are excluded: the car's charge is not a household
--- consumable (the fleet lens owns the cars). `kind` is the actionable verb;
+-- consumable (the fleet view owns the cars). `kind` is the actionable verb;
 -- rows are most-depleted-first within each kind so urgency reads top-down.
 SELECT
   entity_id,
@@ -30,7 +30,7 @@ SELECT
 FROM entities
 WHERE exposed = 1
   AND domain = 'sensor'
-  AND platform IS NOT 'tesla_fleet'          -- car SOC / charge-limit -> fleet lens
+  AND platform IS NOT 'tesla_fleet'          -- car SOC / charge-limit -> fleet view
   AND (
        device_class = 'battery'
     OR entity_id LIKE '%filter_remaining%'    -- HVAC filter (carries no device_class)

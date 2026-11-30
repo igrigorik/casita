@@ -3,7 +3,7 @@
 -- Combines Rain Bird (zone valves, rain-delay, rain sensor) with the Plant
 -- integration's rollup. The sort floats anything that wants attention -- a zone
 -- left 'on' (running/stuck) or a plant in 'problem' -- above the idle inventory.
--- Showing all idle zones is intentional for a state lens (it's the irrigation
+-- Showing all idle zones is intentional for a state view (it's the irrigation
 -- map); the attention filtering is the prompt's job. `kind` types each row.
 SELECT
   entity_id,

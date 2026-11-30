@@ -196,7 +196,7 @@ export interface ViewCmdArgs {
 }
 
 /**
- * Run a read-only SQL lens over the DB. Selection layer (the SELECT picks rows);
+ * Run a read-only SQL view over the DB. Selection layer (the SELECT picks rows);
  * `--view` JMESPath is the orthogonal projection layer applied by the wrapper.
  *
  * Freshness: ensure() keeps the slow clock (structure) current (SWR); states()
@@ -249,7 +249,7 @@ const DAY_MS = 86_400_000
 const iso = (ms: number) => new Date(ms).toISOString()
 
 /**
- * Numeric statistics over HA's recorder history. Two lenses on one substrate:
+ * Numeric statistics over HA's recorder history. Two modes on one substrate:
  *   - default (anomaly): current vs flat + same-hour-of-day baseline over --days.
  *   - --trend: recent window vs prior window, with attribution across the set.
  * Selection is explicit ids OR a --class/--platform filter resolved against the

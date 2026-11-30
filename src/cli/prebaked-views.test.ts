@@ -125,7 +125,7 @@ const FIXTURE: Array<[CatalogEntity, string, StOpts?]> = [
     }),
     '92',
   ],
-  // EV: SOC + charge-limit -- mis-tagged battery, MUST be excluded (fleet lens owns vehicles).
+  // EV: SOC + charge-limit -- mis-tagged battery, MUST be excluded (fleet view owns vehicles).
   [
     ent({
       entity_id: 'sensor.car_a_battery_level',
@@ -249,7 +249,7 @@ const FIXTURE: Array<[CatalogEntity, string, StOpts?]> = [
     'heat_cool',
     { attrs: { current_temperature: null, temperature: 23.6 } },
   ],
-  // Vehicle climate -> excluded (fleet lens owns cars).
+  // Vehicle climate -> excluded (fleet view owns cars).
   [
     ent({
       entity_id: 'climate.car_a_climate',
@@ -841,7 +841,7 @@ describe('liveness: stale rebuild + active guard + muted + alive-aware death', (
     )
   })
 
-  it('invariant: an entity is never simultaneously :muted and surfaced by an attention lens', () => {
+  it('invariant: an entity is never simultaneously :muted and surfaced by an attention view', () => {
     const mutedIds = new Set(muted().map((r) => r.entity_id))
     const staleIds = new Set(stale().map((r) => r.entity_id))
     const healthIds = new Set(health().map((r) => r.entity_id))

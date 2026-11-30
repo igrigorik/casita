@@ -3,7 +3,7 @@
 /** Resolved per-entity editorial context (persisted as JSON in entities.context).
  *  See core/context.ts. `text` is advisory; `normal_states` is a deterministic
  *  list of states that are NORMAL (non-alerting) for this entity, so the attention
- *  lenses treat them as non-issues -- the monitoring sense of "normal", i.e. the
+ *  views treat them as non-issues -- the monitoring sense of "normal", i.e. the
  *  opposite of "alert", not "every state this entity can hold". */
 export interface ContextValue {
   text?: string

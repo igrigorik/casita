@@ -254,7 +254,7 @@ describe('the read fence, across every command', () => {
   let home: string
   let registered: string[] = []
   let tables: string[] = []
-  let lenses: string[] = []
+  let viewAliases: string[] = []
 
   async function casita(argv: string[]): Promise<string> {
     let out = ''
@@ -295,8 +295,8 @@ describe('the read fence, across every command', () => {
     for (const invocations of Object.values(COMMANDS))
       for (const argv of invocations) await run(argv)
 
-    // Read everything the mirror holds: every table and every prebuilt lens, discovered
-    // rather than listed, so a new table (or FTS shadow table) or lens is covered the day
+    // Read everything the mirror holds: every table and every prebuilt view, discovered
+    // rather than listed, so a new table (or FTS shadow table) or view is covered the day
     // it is added. Plus the bytes on disk.
     const walkMirror = async () => {
       tables = JSON.parse(
@@ -308,8 +308,8 @@ describe('the read fence, across every command', () => {
         ]),
       ) as string[]
       for (const t of tables) await run(['view', `SELECT * FROM "${t}"`])
-      lenses = JSON.parse(await casita(['view', '--view', 'views[*].alias'])) as string[]
-      for (const alias of lenses) await run(['view', `:${alias}`])
+      viewAliases = JSON.parse(await casita(['view', '--view', 'views[*].alias'])) as string[]
+      for (const alias of viewAliases) await run(['view', `:${alias}`])
       dbSnapshots.push(
         readdirSync(home)
           .filter((f) => f.startsWith('casita.db'))
@@ -350,9 +350,9 @@ describe('the read fence, across every command', () => {
       entity_id: 'light.front_porch',
       state: 'on',
     })
-    // Discovery found the real schema and lens library, not an empty list.
+    // Discovery found the real schema and view library, not an empty list.
     expect(tables).toEqual(expect.arrayContaining(['entities', 'entities_fts_content', 'meta']))
-    expect(lenses).toEqual(expect.arrayContaining(['maintenance', 'stale', 'muted']))
+    expect(viewAliases).toEqual(expect.arrayContaining(['maintenance', 'stale', 'muted']))
   })
 
   it('live data of a non-readable entity reaches no output', () => {

@@ -119,7 +119,7 @@ state_ttl_s: 30
 
 # OPTIONAL per-entity context: free-text notes + \`normal_states\` that mute a device's
 # NORMAL (non-alerting) states (a printer that sleeps, a smart bulb on a switched
-# circuit) from the :maintenance / :stale / :health lenses, so that noise dies at the
+# circuit) from the :maintenance / :stale / :health views, so that noise dies at the
 # data layer, not the prompt. Add \`max_silence_h\` to make a mute alive-aware (a
 # deep-sleep sensor: muted only while still reporting, so a dead one still surfaces).
 # Inspect everything currently muted with \`casita view :muted\`. Resolved at

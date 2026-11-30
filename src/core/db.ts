@@ -1,5 +1,5 @@
 // SQLite mirror of HA — the PERSISTENT local cache and the substrate behind
-// `find` (FTS5) and SQL `view` lenses.
+// `find` (FTS5) and SQL views (`view`).
 //
 // Two clocks, one file (~/.casita/casita.db):
 //   - entities metadata + FTS index = SLOW clock. Built by `catalog refresh`;
@@ -50,7 +50,7 @@ export interface EntityRow {
   /** Numeric cast of state, or NULL when non-numeric. Powers `< 20` predicates. */
   state_num: number | null
   /** 1 when state ∈ context.normal_states (precomputed at write; see isNormalState).
-   *  A third member of the state* family -- attention lenses skip it via `NOT state_normal`. */
+   *  A third member of the state* family -- attention views skip it via `NOT state_normal`. */
   state_normal: number
   last_changed: string | null
   last_updated: string | null
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS entities(
   state TEXT, state_num REAL,
   -- state_normal: 1 when the live state is one this entity declares NORMAL
   -- (context.normal_states). Precomputed at write (isNormalState) so attention
-  -- lenses filter on a plain bool; a third projection of state alongside state_num.
+  -- views filter on a plain bool; a third projection of state alongside state_num.
   state_normal INTEGER,
   last_changed TEXT, last_updated TEXT,
   -- last_reported: HA liveness heartbeat (bumped on EVERY write, even unchanged).
@@ -552,7 +552,7 @@ export function find(
   return limit && limit > 0 ? rows.slice(0, limit) : rows
 }
 
-// ── View runner (SQL lenses) ────────────────────────────────────────────────
+// ── View runner (SQL views) ────────────────────────────────────────────────
 
 /**
  * Cheap pre-check for a friendly error — NOT the security boundary. In SQLite a

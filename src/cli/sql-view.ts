@@ -56,7 +56,7 @@ export function resolveSqlSource(raw: string): ResolvedSql {
 
 /**
  * `-- @param name=default` header lines → default params, colocated with the
- * view so prebaked lenses are runnable with zero flags. `--param` overrides.
+ * view so prebaked views are runnable with zero flags. `--param` overrides.
  */
 export function parseParamDefaults(sql: string): Record<string, string> {
   const out: Record<string, string> = {}

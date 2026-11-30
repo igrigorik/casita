@@ -7,7 +7,7 @@
 -- positive when too warm. The salience threshold ("how much drift matters") is
 -- the prompt's job, not the view's -- this only reports the number.
 --
--- Tesla car climate is excluded (the fleet lens owns vehicles, not the house),
+-- Tesla car climate is excluded (the fleet view owns vehicles, not the house),
 -- as are entities with no current reading (Nest structure-level rollups). `drift`
 -- is NULL unless the zone is actively conditioning: an OFF/fan_only zone isn't
 -- chasing a setpoint, so its idle target would otherwise generate phantom drift

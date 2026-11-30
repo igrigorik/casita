@@ -84,7 +84,7 @@ describe('config is not writable from the agent surface', () => {
 })
 
 // A --view that cannot work is rejected before a command does anything. `casita view`
-// with no source lists the prebuilt lenses, which reads every file in the views
+// with no source lists the prebuilt views, which reads every file in the views
 // directory; that path applied the view last, after the listing.
 describe('over MCP, a read is offered as a read', () => {
   // The MCP server offers two ways to call a command: one for tools marked read-only and
