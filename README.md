@@ -277,10 +277,6 @@ context:
 
 An agent pointed at Home Assistant's state API gets every entity, most of it noise, with no way to tell a sensor that is steady from one that died last Tuesday. Home Assistant's built-in MCP server offers two tool sets: **Device control**, which reads and controls the current state of exposed entities, and **Home Assistant**, which requires an administrator, reaches every entity and can perform any action. casita is for the space between: history, statistics and attention views scoped to what you exposed, and, if you turn it on, a short list of your own scripts it may run.
 
-## Status
-
-Early. casita has run against one house, its author's: the read side since June 2026, and running scripts in a test there in November 2026 (preview, execute, fields, refusals, un-exposing, renaming, and a script that outlasts the wait). Nobody else has run it yet. Entity naming and integrations vary, and the views that match on naming patterns (`:consumables` in particular) will need adjusting for yours. `node:sqlite` is still marked experimental by Node. MCP mode has been run against a simulated Home Assistant, not yet in daily use. Windows is untested.
-
 ## Development
 
 ```sh
